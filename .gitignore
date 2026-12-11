@@ -1,0 +1,9 @@
+/target
+**/*.rs.bk
+*.redb
+*.redb-*
+data-electrum/
+.env
+.env.*
+.DS_Store
+*.log
