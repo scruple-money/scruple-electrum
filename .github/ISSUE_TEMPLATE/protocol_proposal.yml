@@ -1,0 +1,74 @@
+name: Protocol Proposal
+description: Propose a new Electrum JSON-RPC method, subscription event, or schema change for wallet builders
+labels: ["protocol"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Please review the current specification in [`PROTOCOL.md`](https://github.com/scruple-money/scruple-electrum/blob/main/PROTOCOL.md) before proposing changes. `scruple-electrum` aims for a compact, predictable, backwards-compatible JSON-RPC 2.0 API for Scruple (XSL) mobile wallets and browser extensions.
+
+  - type: dropdown
+    id: client_type
+    attributes:
+      label: Target Client / Wallet Type
+      options:
+        - Mobile Wallet (iOS / Android)
+        - Browser Extension / Web Wallet
+        - Hardware / Companion Wallet
+        - Block Explorer / Analytics Tooling
+        - Indexer Operator / Multi-client
+    validations:
+      required: true
+
+  - type: dropdown
+    id: compatibility
+    attributes:
+      label: Backwards Compatibility Impact
+      options:
+        - Backwards-compatible addition (new method or optional field)
+        - Subscription / push notification enhancement
+        - Breaking change (requires protocol version negotiation bump)
+    validations:
+      required: true
+
+  - type: textarea
+    id: motivation
+    attributes:
+      label: Wallet Use Case & Motivation
+      description: What wallet workflow does this enable or optimize (e.g., HD discovery, coin selection, fee estimation, SPV proof verification, RBF, DSProof alerts)?
+    validations:
+      required: true
+
+  - type: textarea
+    id: spec
+    attributes:
+      label: Proposed JSON-RPC Method & Schema
+      description: Specify exact method name, positional and named parameters, success response JSON, error codes, and pagination/bounds behavior.
+      placeholder: |
+        **Method:** `blockchain.example.query`
+
+        **Request:**
+        ```json
+        {"jsonrpc": "2.0", "id": 1, "method": "blockchain.example.query", "params": ["..."]}
+        ```
+
+        **Response:**
+        ```json
+        {"jsonrpc": "2.0", "id": 1, "result": {}}
+        ```
+    validations:
+      required: true
+
+  - type: textarea
+    id: security
+    attributes:
+      label: Security, DoS & Privacy Considerations
+      description: How does this bound server CPU/memory/I/O under adversarial clients, avoid leaking unnecessary metadata, and interact with rate limits?
+    validations:
+      required: true
+
+  - type: textarea
+    id: alternatives
+    attributes:
+      label: Alternatives Considered
+      description: Can existing methods in `PROTOCOL.md` (or batching) solve this, and why is a protocol change preferable?

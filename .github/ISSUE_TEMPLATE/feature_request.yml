@@ -1,0 +1,44 @@
+name: Feature Request
+description: Propose a new feature, performance improvement, or operational enhancement
+labels: ["enhancement"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Want to propose a new Electrum JSON-RPC method, subscription event, or wire schema change for wallet builders? Use the **Protocol Proposal** template instead so it gets reviewed against [`PROTOCOL.md`](https://github.com/scruple-money/scruple-electrum/blob/main/PROTOCOL.md).
+
+  - type: dropdown
+    id: area
+    attributes:
+      label: Area
+      options:
+        - Storage / Indexing (redb)
+        - Chain Sync / Mempool / Upstream RPC
+        - HTTP / WebSocket Server & Rate Limiting
+        - Observability (/health, /metrics, Logging)
+        - Deployment / Packaging (Docker, systemd, Caddy)
+        - Documentation / Tooling
+    validations:
+      required: true
+
+  - type: textarea
+    id: problem
+    attributes:
+      label: Problem Statement
+      description: What problem does this solve, and why does it matter for operators or wallet users?
+    validations:
+      required: true
+
+  - type: textarea
+    id: proposal
+    attributes:
+      label: Proposed Solution
+      description: Describe the desired behavior, CLI flags/env vars, operational trade-offs, and security considerations.
+    validations:
+      required: true
+
+  - type: textarea
+    id: alternatives
+    attributes:
+      label: Alternatives Considered
+      description: What simpler alternatives or workarounds were considered?

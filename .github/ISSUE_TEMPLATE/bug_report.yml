@@ -1,0 +1,86 @@
+name: Bug Report
+description: Report a non-security bug in scruple-electrum
+labels: ["bug"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        > **Security Warning:** If this bug is a security vulnerability (DoS / crash over HTTP or WebSocket, rate-limit bypass, SQIsign pre-verification bypass, proxy/CORS spoofing, or credential leakage), **STOP** and report it privately via [GitHub Private Vulnerability Reporting](https://github.com/scruple-money/scruple-electrum/security/advisories/new).
+
+  - type: dropdown
+    id: area
+    attributes:
+      label: Component / Area
+      options:
+        - Storage / Index (redb / reorg rollback)
+        - Chain Sync / Mempool / DSProofs
+        - JSON-RPC / WebSocket Server
+        - Broadcast / FSS-RBF / SQIsign Pre-Verification
+        - Rate Limiting / Proxy / CORS
+        - Deployment (Docker / systemd / Caddy)
+        - Documentation / Other
+    validations:
+      required: true
+
+  - type: input
+    id: version
+    attributes:
+      label: scruple-electrum Version / Commit Hash
+      placeholder: "e.g., v0.1.0 or commit abc1234"
+    validations:
+      required: true
+
+  - type: input
+    id: node_version
+    attributes:
+      label: Upstream Scruple Node Version
+      placeholder: "e.g., scruple v0.0.6"
+    validations:
+      required: true
+
+  - type: dropdown
+    id: network
+    attributes:
+      label: Network
+      options:
+        - mainnet
+        - testnet
+        - devnet
+        - N/A
+    validations:
+      required: true
+
+  - type: input
+    id: environment
+    attributes:
+      label: Environment (OS, Arch, Deployment Method)
+      placeholder: "e.g., Ubuntu 24.04 x86_64, Docker / systemd, Rust 1.88"
+    validations:
+      required: true
+
+  - type: textarea
+    id: description
+    attributes:
+      label: What happened?
+      description: Clear description of the unexpected behavior vs. what you expected.
+    validations:
+      required: true
+
+  - type: textarea
+    id: reproduction
+    attributes:
+      label: Steps to Reproduce
+      description: Exact CLI flags, environment variables, or JSON-RPC / WebSocket requests to reproduce the issue.
+      placeholder: |
+        1. Start server with `scruple-electrum --network devnet ...`
+        2. Send JSON-RPC request: `{"jsonrpc":"2.0","id":1,"method":"...","params":[...]}`
+        3. Observe error or unexpected response: `...`
+    validations:
+      required: true
+
+  - type: textarea
+    id: logs
+    attributes:
+      label: Relevant Logs
+      description: Paste logs or `/metrics` output here. **Redaction reminder:** Never paste `.cookie` contents, `SCRUPLE_RPC_TOKEN`, private keys, or internal credentials!
+      render: text

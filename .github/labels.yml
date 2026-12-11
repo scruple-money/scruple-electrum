@@ -1,0 +1,62 @@
+# Curated GitHub label catalog for scruple-money/scruple-electrum
+# Applied via `gh label create --force` during repository provisioning.
+
+# Type labels
+- name: bug
+  color: "d73a4a"
+  description: Something isn't working as expected
+- name: enhancement
+  color: "a2eeef"
+  description: New feature, UX improvement, or operational request
+- name: protocol
+  color: "5319e7"
+  description: Electrum JSON-RPC method, subscription, or PROTOCOL.md schema change
+- name: security
+  color: "b60205"
+  description: Security hardening, DoS mitigation, or verification fix
+- name: performance
+  color: "fbca04"
+  description: Indexing, storage, sync, or RPC latency and throughput optimization
+- name: documentation
+  color: "0075ca"
+  description: Improvements or additions to README, PROTOCOL.md, or deployment guides
+- name: dependencies
+  color: "0366d6"
+  description: Pull requests that update Cargo or GitHub Actions dependencies
+- name: breaking-change
+  color: "e11d48"
+  description: Backwards-incompatible protocol, CLI, or index schema change
+
+# Area labels
+- name: "area: storage"
+  color: "1d76db"
+  description: redb index schema, UTXO/history queries, and reorg rollbacks
+- name: "area: sync"
+  color: "0e8a16"
+  description: Chain sync engine, mempool tracking, DSProofs, and upstream RPC client
+- name: "area: server"
+  color: "006b75"
+  description: HTTP/WebSocket transport, JSON-RPC handlers, rate limiting, and metrics
+- name: "area: deployment"
+  color: "bfd4f2"
+  description: Docker, systemd, Caddy, packaging, and CI/CD workflows
+
+# Triage & community labels
+- name: good first issue
+  color: "7057ff"
+  description: Good entry point for newcomers to the codebase
+- name: help wanted
+  color: "008672"
+  description: Extra attention or community contribution is welcome
+- name: "priority: high"
+  color: "d93f0b"
+  description: High-priority issue impacting production operators or wallets
+- name: question
+  color: "d876e3"
+  description: Further information or clarification is requested
+- name: duplicate
+  color: "cfd3d7"
+  description: This issue or pull request already exists
+- name: wontfix
+  color: "ffffff"
+  description: Out of scope or will not be worked on

@@ -1,27 +1,27 @@
 # Multi-stage production Dockerfile for scruple-electrum
 #
-# Because Cargo.toml references the local sibling `scruple` crate (`path = "../scruple"`),
-# build from the parent directory containing both `scruple/` and `scruple-electrum/`:
+# Build from the root of the scruple-electrum repository:
 #
-#   docker build -f scruple-electrum/deploy/Dockerfile -t scruple-electrum:latest .
+#   docker build -f deploy/Dockerfile -t scruple-electrum:latest .
 
 FROM rust:1.88-bookworm AS builder
 
-# cmake + g++ are only needed in the builder stage for scruple's randomx-rs dependency;
-# scruple-electrum itself adds only pure-Rust crates.
+# git is needed to fetch the pinned `scruple` crate tag from GitHub;
+# cmake + g++ + pkg-config are needed in the builder stage for scruple's
+# randomx-rs and sqisign-rs native bindings.
 RUN apt-get update && apt-get install -y --no-install-recommends \
+    ca-certificates \
     cmake \
     g++ \
+    git \
     pkg-config \
     && rm -rf /var/lib/apt/lists/*
 
-WORKDIR /build
-
-# Copy sibling workspace sources
-COPY scruple /build/scruple
-COPY scruple-electrum /build/scruple-electrum
-
 WORKDIR /build/scruple-electrum
+
+COPY Cargo.toml Cargo.lock ./
+COPY src ./src
+
 RUN cargo build --release --locked --bin scruple-electrum
 
 # ---------------------------------------------------------------------------

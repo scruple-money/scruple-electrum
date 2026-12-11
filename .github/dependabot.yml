@@ -1,0 +1,49 @@
+version: 2
+updates:
+  - package-ecosystem: "cargo"
+    directory: "/"
+    schedule:
+      interval: "weekly"
+    open-pull-requests-limit: 3
+    cooldown:
+      default-days: 7
+    labels:
+      - "dependencies"
+    commit-message:
+      prefix: "chore(deps)"
+    ignore:
+      # Major / breaking upgrades (including Cargo 0.x -> 0.y) are handled
+      # intentionally on planned milestones rather than via bot PRs.
+      - dependency-name: "*"
+        update-types:
+          - "version-update:semver-major"
+      # Exact-pinned post-quantum verification crate; Dependabot security
+      # advisories still bypass ignore rules.
+      - dependency-name: "sqisign-verify"
+    groups:
+      rust-dependencies:
+        update-types:
+          - "minor"
+          - "patch"
+        patterns:
+          - "*"
+        exclude-patterns:
+          - "sqisign-verify"
+          - "blake3"
+          - "redb"
+
+  - package-ecosystem: "github-actions"
+    directory: "/"
+    schedule:
+      interval: "weekly"
+    open-pull-requests-limit: 2
+    cooldown:
+      default-days: 7
+    labels:
+      - "dependencies"
+    commit-message:
+      prefix: "chore(ci)"
+    groups:
+      github-actions:
+        patterns:
+          - "*"

@@ -1,0 +1,28 @@
+# Core indexer, protocol specification, security-sensitive server code, and
+# release infrastructure require maintainer review before merge.
+
+* @barrydeen
+
+# Protocol specification & public API surface
+/PROTOCOL.md @barrydeen
+/src/types.rs @barrydeen
+/src/protocol.rs @barrydeen
+/src/error.rs @barrydeen
+
+# Storage, sync, mempool & broadcast verification
+/src/store.rs @barrydeen
+/src/sync.rs @barrydeen
+/src/mempool.rs @barrydeen
+/src/rpc_client.rs @barrydeen
+
+# Network server, rate limiting & configuration
+/src/server.rs @barrydeen
+/src/ratelimit.rs @barrydeen
+/src/config.rs @barrydeen
+
+# Supply chain, deployment & CI/CD
+/Cargo.toml @barrydeen
+/Cargo.lock @barrydeen
+/deny.toml @barrydeen
+/deploy/ @barrydeen
+/.github/ @barrydeen

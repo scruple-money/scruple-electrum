@@ -1,0 +1,11 @@
+blank_issues_enabled: false
+contact_links:
+  - name: Report a Security Vulnerability (Private)
+    url: https://github.com/scruple-money/scruple-electrum/security/advisories/new
+    about: Do NOT open public issues for security bugs. Use GitHub Private Vulnerability Reporting instead.
+  - name: Protocol Specification & Wallet Integration Docs
+    url: https://github.com/scruple-money/scruple-electrum/blob/main/PROTOCOL.md
+    about: JSON-RPC 2.0 methods, WebSocket subscriptions, dual-root Merkle proofs, and status-hash rules.
+  - name: GitHub Discussions & Community Q&A
+    url: https://github.com/scruple-money/scruple-electrum/discussions
+    about: Ask operational questions, discuss wallet integrations, or share deployment setups.

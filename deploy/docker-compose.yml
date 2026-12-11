@@ -1,14 +1,14 @@
 # Example production Docker Compose stack:
 #   Caddy (TLS) -> scruple-electrum -> host/local Scruple node
 #
-# Run from the parent directory containing `scruple/` and `scruple-electrum/`:
-#   docker compose -f scruple-electrum/deploy/docker-compose.yml up -d --build
+# Run from the root of the `scruple-electrum` repository:
+#   docker compose -f deploy/docker-compose.yml up -d --build
 
 services:
   scruple-electrum:
     build:
-      context: ../..
-      dockerfile: scruple-electrum/deploy/Dockerfile
+      context: ..
+      dockerfile: deploy/Dockerfile
     image: scruple-electrum:latest
     container_name: scruple-electrum
     restart: unless-stopped

@@ -1088,6 +1088,7 @@ checksum = "94143f37725109f92c262ed2cf5e59bce7498c01bcc1502d7b9afe439a4e9f49"
 [[package]]
 name = "scruple"
 version = "0.0.6"
+source = "git+https://github.com/scruple-money/scruple.git?tag=v0.0.6#153f59f5d04aca57f52b8c549892c8d08be22210"
 dependencies = [
  "argon2",
  "bip39",

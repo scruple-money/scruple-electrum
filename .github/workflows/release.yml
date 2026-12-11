@@ -1,0 +1,281 @@
+name: Release
+
+on:
+  push:
+    tags:
+      - "v*"
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: "Release tag name (e.g. v0.1.0)"
+        required: true
+        type: string
+      create_release:
+        description: "Create a draft GitHub Release (set false for build-only dry runs)"
+        required: false
+        default: false
+        type: boolean
+
+permissions:
+  contents: read
+
+jobs:
+  build-linux:
+    name: Build Linux x86_64 (.tar.gz)
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      id-token: write
+      attestations: write
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v7
+
+      - name: Determine release tag
+        id: meta
+        run: |
+          TAG="${{ github.event.inputs.tag || github.ref_name }}"
+          VER="${TAG#v}"
+          echo "tag=${TAG}" >> "$GITHUB_OUTPUT"
+          echo "ver=${VER}" >> "$GITHUB_OUTPUT"
+
+      - name: Install Linux inspection tools
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends \
+            binutils \
+            file
+
+      - name: Cache Cargo registry for Ubuntu 22.04 build
+        uses: actions/cache@v5
+        with:
+          path: |
+            ${{ runner.temp }}/ubuntu2204-cargo/registry/index
+            ${{ runner.temp }}/ubuntu2204-cargo/registry/cache
+            ${{ runner.temp }}/ubuntu2204-cargo/git/db
+          key: ubuntu-22.04-cargo-registry-${{ hashFiles('**/Cargo.lock') }}
+          restore-keys: |
+            ubuntu-22.04-cargo-registry-
+
+      - name: Test & build release binary in Ubuntu 22.04 (glibc 2.35)
+        run: |
+          set -euo pipefail
+          mkdir -p "${RUNNER_TEMP}/ubuntu2204-cargo"
+          # Build inside ubuntu:22.04 so Linux binaries link against glibc <= 2.35
+          # (compatible with Debian 12/13, Ubuntu 22.04+, Mint 21+, Fedora, Arch, etc.)
+          # rather than ubuntu-latest's newer glibc.
+          docker run --rm \
+            -e DEBIAN_FRONTEND=noninteractive \
+            -e HOST_UID="$(id -u)" \
+            -e HOST_GID="$(id -g)" \
+            -e CARGO_HOME=/cargo-home \
+            -e RUSTUP_HOME=/tmp/rustup \
+            -v "${PWD}:/work" \
+            -v "${RUNNER_TEMP}/ubuntu2204-cargo:/cargo-home" \
+            -w /work \
+            ubuntu:22.04 bash -euo pipefail -c '
+              trap '\''chown -R "${HOST_UID}:${HOST_GID}" /work/target /cargo-home 2>/dev/null || true'\'' EXIT
+
+              apt-get update
+              apt-get install -y --no-install-recommends \
+                build-essential \
+                ca-certificates \
+                cmake \
+                curl \
+                git \
+                pkg-config
+
+              curl --proto "=https" --tlsv1.2 -sSf https://sh.rustup.rs \
+                | sh -s -- -y --profile minimal --default-toolchain stable --no-modify-path
+              export PATH="${CARGO_HOME}/bin:${PATH}"
+              rustc --version
+              cargo --version
+
+              cargo test --release --locked
+              cargo build --release --locked --bin scruple-electrum
+            '
+
+      - name: Verify Linux glibc compatibility (<= 2.35) & Debian 12 smoke test
+        run: |
+          set -euo pipefail
+          MAX_GLIBC="2.35"
+          BIN="target/release/scruple-electrum"
+
+          echo "=== Checking GLIBC symbol versions in ${BIN} (ceiling: ${MAX_GLIBC}) ==="
+          VERSIONS="$(readelf -V "${BIN}" \
+            | sed -n '/Version needs section/,$p' \
+            | awk '/Name: GLIBC_[0-9]/ && !/Flags:.*WEAK/ { for (i=1; i<=NF; i++) if ($i == "Name:") { sub(/^GLIBC_/, "", $(i+1)); print $(i+1) } }' \
+            | sort -Vu)"
+          MAX_FOUND="$(echo "${VERSIONS}" | tail -n 1)"
+          echo "Max non-WEAK GLIBC version in ${BIN}: ${MAX_FOUND:-none}"
+
+          if readelf -V "${BIN}" | sed -n '/Version needs section/,$p' | grep -q 'Name: GLIBC_PRIVATE'; then
+            echo "::error::${BIN} depends on GLIBC_PRIVATE"
+            exit 1
+          fi
+
+          for ver in ${VERSIONS}; do
+            if ! printf '%s\n%s\n' "${ver}" "${MAX_GLIBC}" | sort -V -C; then
+              echo "::error::${BIN} requires GLIBC_${ver}, exceeding ceiling GLIBC_${MAX_GLIBC}"
+              readelf --dyn-syms -W "${BIN}" | grep "GLIBC_${ver}" || true
+              exit 1
+            fi
+          done
+
+          docker run --rm \
+            -v "${PWD}/target/release:/bins:ro" \
+            debian:bookworm bash -euo pipefail -c '
+              echo "=== Debian 12 ldd: scruple-electrum ==="
+              LDD_OUT="$(ldd /bins/scruple-electrum)"
+              echo "${LDD_OUT}"
+              if echo "${LDD_OUT}" | grep -q "not found"; then
+                echo "::error::Missing shared library for scruple-electrum on Debian 12"
+                exit 1
+              fi
+              /bins/scruple-electrum --version
+            '
+
+      - name: Package Linux .tar.gz archive
+        env:
+          TAG: ${{ steps.meta.outputs.tag }}
+        run: |
+          set -euo pipefail
+          mkdir -p dist
+
+          PKG="scruple-electrum-${TAG}-x86_64-unknown-linux-gnu"
+          mkdir -p "staging/${PKG}"
+          install -m 0755 target/release/scruple-electrum "staging/${PKG}/scruple-electrum"
+          cp LICENSE README.md PROTOCOL.md "staging/${PKG}/"
+          cp -R deploy "staging/${PKG}/deploy"
+          tar -C staging -czf "dist/${PKG}.tar.gz" "${PKG}"
+
+          ls -lh dist/
+
+      - name: Attest build provenance
+        if: github.event.repository.private == false
+        uses: actions/attest-build-provenance@v4
+        with:
+          subject-path: "dist/*"
+
+      - name: Upload Linux release artifacts
+        uses: actions/upload-artifact@v7
+        with:
+          name: release-linux-x86_64
+          path: dist/*
+
+  build-macos:
+    name: Build macOS ${{ matrix.arch }} (.tar.gz)
+    runs-on: ${{ matrix.runner }}
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - runner: macos-15
+            target: aarch64-apple-darwin
+            arch: arm64
+          - runner: macos-15-intel
+            target: x86_64-apple-darwin
+            arch: x86_64
+    permissions:
+      contents: read
+      id-token: write
+      attestations: write
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v7
+
+      - name: Determine release tag
+        id: meta
+        run: |
+          TAG="${{ github.event.inputs.tag || github.ref_name }}"
+          VER="${TAG#v}"
+          echo "tag=${TAG}" >> "$GITHUB_OUTPUT"
+          echo "ver=${VER}" >> "$GITHUB_OUTPUT"
+
+      - name: Install Rust toolchain
+        uses: dtolnay/rust-toolchain@stable
+
+      - name: Cache Cargo artifacts
+        uses: Swatinem/rust-cache@v2
+
+      - name: Run unit & integration tests
+        run: cargo test --release --locked
+
+      - name: Build release binary
+        run: cargo build --release --locked --bin scruple-electrum
+
+      - name: Smoke-test release binary
+        run: ./target/release/scruple-electrum --version
+
+      - name: Package macOS .tar.gz archive
+        env:
+          TAG: ${{ steps.meta.outputs.tag }}
+          TARGET: ${{ matrix.target }}
+        run: |
+          set -euo pipefail
+          mkdir -p dist
+
+          PKG="scruple-electrum-${TAG}-${TARGET}"
+          mkdir -p "staging/${PKG}"
+          install -m 0755 target/release/scruple-electrum "staging/${PKG}/scruple-electrum"
+          cp LICENSE README.md PROTOCOL.md "staging/${PKG}/"
+          cp -R deploy "staging/${PKG}/deploy"
+          tar -C staging -czf "dist/${PKG}.tar.gz" "${PKG}"
+
+          ls -lh dist/
+
+      - name: Attest build provenance
+        if: github.event.repository.private == false
+        uses: actions/attest-build-provenance@v4
+        with:
+          subject-path: "dist/*"
+
+      - name: Upload macOS release artifacts
+        uses: actions/upload-artifact@v7
+        with:
+          name: release-macos-${{ matrix.arch }}
+          path: dist/*
+
+  publish:
+    name: Publish GitHub Release
+    needs: [build-linux, build-macos]
+    if: >-
+      always() &&
+      needs.build-linux.result == 'success' &&
+      (github.event_name == 'push' || github.event.inputs.create_release == 'true')
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+      id-token: write
+      attestations: write
+    steps:
+      - name: Download release artifacts
+        uses: actions/download-artifact@v8
+        with:
+          pattern: release-*
+          path: release-files
+          merge-multiple: true
+
+      - name: Generate unified SHA256SUMS.txt
+        run: |
+          set -euo pipefail
+          cd release-files
+          LC_ALL=C sha256sum * | sort -k2 > SHA256SUMS.txt
+          cat SHA256SUMS.txt
+
+      - name: Attest SHA256SUMS.txt provenance
+        if: github.event.repository.private == false
+        uses: actions/attest-build-provenance@v4
+        with:
+          subject-path: "release-files/SHA256SUMS.txt"
+
+      - name: Publish GitHub Release
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: ${{ github.event.inputs.tag || github.ref_name }}
+          name: "scruple-electrum ${{ github.event.inputs.tag || github.ref_name }}"
+          draft: ${{ github.event_name == 'workflow_dispatch' }}
+          prerelease: ${{ contains(github.event.inputs.tag || github.ref_name, '-') }}
+          generate_release_notes: true
+          files: |
+            release-files/*
