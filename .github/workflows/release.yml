@@ -47,7 +47,7 @@ jobs:
             file
 
       - name: Cache Cargo registry for Ubuntu 22.04 build
-        uses: actions/cache@v5
+        uses: actions/cache@v6
         with:
           path: |
             ${{ runner.temp }}/ubuntu2204-cargo/registry/index
@@ -270,7 +270,7 @@ jobs:
           subject-path: "release-files/SHA256SUMS.txt"
 
       - name: Publish GitHub Release
-        uses: softprops/action-gh-release@v2
+        uses: softprops/action-gh-release@v3
         with:
           tag_name: ${{ github.event.inputs.tag || github.ref_name }}
           name: "scruple-electrum ${{ github.event.inputs.tag || github.ref_name }}"
