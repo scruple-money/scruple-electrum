@@ -40,7 +40,7 @@ Because mobile wallets and browser extensions rely on `scruple-electrum` for bal
 
 ### Prerequisites
 
-- **Rust toolchain:** Stable Rust 1.88+ (edition 2021) with `rustfmt` and `clippy`.
+- **Rust toolchain:** Stable Rust 1.89+ (edition 2021) with `rustfmt` and `clippy`.
 - **C/C++ build toolchain:** Required to compile `scruple`'s native `randomx-rs` and `sqisign-rs` bindings (`cmake`, `g++` or `clang`, `pkg-config`).
   - Debian / Ubuntu: `sudo apt-get install -y cmake g++ pkg-config`
   - Arch Linux: `sudo pacman -S cmake gcc pkgconf`

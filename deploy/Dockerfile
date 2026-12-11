@@ -4,7 +4,7 @@
 #
 #   docker build -f deploy/Dockerfile -t scruple-electrum:latest .
 
-FROM rust:1.88-bookworm AS builder
+FROM rust:1-bookworm AS builder
 
 # git is needed to fetch the pinned `scruple` crate tag from GitHub;
 # cmake + g++ + pkg-config are needed in the builder stage for scruple's

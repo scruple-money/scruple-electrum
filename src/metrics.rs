@@ -117,11 +117,7 @@ impl Metrics {
     }
 
     pub fn dec_ws_connections(&self) {
-        let _ =
-            self.active_ws_connections
-                .fetch_update(Ordering::Relaxed, Ordering::Relaxed, |v| {
-                    Some(v.saturating_sub(1))
-                });
+        saturating_sub_atomic(&self.active_ws_connections, 1);
     }
 
     pub fn add_subscriptions(&self, n: u64) {
@@ -132,11 +128,7 @@ impl Metrics {
 
     pub fn sub_subscriptions(&self, n: u64) {
         if n > 0 {
-            let _ =
-                self.active_subscriptions
-                    .fetch_update(Ordering::Relaxed, Ordering::Relaxed, |v| {
-                        Some(v.saturating_sub(n))
-                    });
+            saturating_sub_atomic(&self.active_subscriptions, n);
         }
     }
 
@@ -315,6 +307,17 @@ impl Metrics {
             dsproofs: 0,
             sync_errors_total: 0,
         })
+    }
+}
+
+fn saturating_sub_atomic(atom: &AtomicU64, n: u64) {
+    let mut current = atom.load(Ordering::Relaxed);
+    loop {
+        let next = current.saturating_sub(n);
+        match atom.compare_exchange_weak(current, next, Ordering::Relaxed, Ordering::Relaxed) {
+            Ok(_) => break,
+            Err(observed) => current = observed,
+        }
     }
 }
 

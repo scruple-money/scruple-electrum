@@ -2,7 +2,7 @@
 
 [![CI](https://github.com/scruple-money/scruple-electrum/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/scruple-money/scruple-electrum/actions/workflows/ci.yml)
 [![License: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](./LICENSE)
-[![Rust 1.88+](https://img.shields.io/badge/rust-1.88%2B-orange.svg)](https://www.rust-lang.org/)
+[![Rust 1.89+](https://img.shields.io/badge/rust-1.89%2B-orange.svg)](https://www.rust-lang.org/)
 [![Release](https://img.shields.io/github/v/release/scruple-money/scruple-electrum)](https://github.com/scruple-money/scruple-electrum/releases)
 
 A pure-Rust, production-grade **Electrum indexer and JSON-RPC 2.0 / WebSocket server** for **[Scruple (XSL / ℈)](https://scruple.money)** mobile wallets (iOS / Android) and browser extensions.
@@ -70,7 +70,7 @@ See **[PROTOCOL.md](./PROTOCOL.md)** for the complete JSON-RPC 2.0 wire specific
 
 ## Building from Source
 
-Requires **Rust 1.88+** (edition 2021) and a C/C++ build toolchain (`cmake`, `g++` or `clang`, `pkg-config`) to compile `scruple`'s native `randomx-rs` and `sqisign-rs` bindings. No sibling `scruple` checkout is required — `Cargo.toml` fetches the pinned `scruple` release tag directly from GitHub:
+Requires **Rust 1.89+** (edition 2021) and a C/C++ build toolchain (`cmake`, `g++` or `clang`, `pkg-config`) to compile `scruple`'s native `randomx-rs` and `sqisign-rs` bindings. No sibling `scruple` checkout is required — `Cargo.toml` fetches the pinned `scruple` release tag directly from GitHub:
 
 ```bash
 git clone https://github.com/scruple-money/scruple-electrum.git
