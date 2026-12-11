@@ -21,7 +21,11 @@ pub struct Config {
     pub network: Network,
 
     /// HTTP/WebSocket bind address for client wallet connections.
-    #[arg(long, env = "SCRUPLE_ELECTRUM_LISTEN", default_value = "127.0.0.1:50001")]
+    #[arg(
+        long,
+        env = "SCRUPLE_ELECTRUM_LISTEN",
+        default_value = "127.0.0.1:50001"
+    )]
     pub listen: SocketAddr,
 
     /// Upstream Scruple node JSON-RPC endpoint (`host:port` or `http://host:port`).
@@ -48,7 +52,11 @@ pub struct Config {
     pub data_dir: PathBuf,
 
     /// Background sync poll interval in milliseconds.
-    #[arg(long, env = "SCRUPLE_ELECTRUM_POLL_INTERVAL_MS", default_value_t = 1000)]
+    #[arg(
+        long,
+        env = "SCRUPLE_ELECTRUM_POLL_INTERVAL_MS",
+        default_value_t = 1000
+    )]
     pub poll_interval_ms: u64,
 
     /// Timeout in seconds for upstream Scruple node RPC calls.
@@ -112,7 +120,11 @@ pub struct Config {
     pub log_level: String,
 
     /// Optional human-readable server banner string.
-    #[arg(long, env = "SCRUPLE_ELECTRUM_BANNER", default_value = "scruple-electrum")]
+    #[arg(
+        long,
+        env = "SCRUPLE_ELECTRUM_BANNER",
+        default_value = "scruple-electrum"
+    )]
     pub server_banner: String,
 }
 

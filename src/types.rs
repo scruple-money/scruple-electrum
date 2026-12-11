@@ -194,7 +194,7 @@ pub fn compute_merkle_proof_from_hashes(
     let mut branch: Vec<String> = Vec::new();
 
     while level.len() > 1 {
-        let sib_idx = if idx % 2 == 0 {
+        let sib_idx = if idx.is_multiple_of(2) {
             (idx + 1).min(level.len() - 1)
         } else {
             idx - 1
@@ -312,7 +312,9 @@ pub struct StoredUtxo {
 impl StoredUtxo {
     /// Whether this UTXO is spendable at the next block given `tip_height` and `coinbase_maturity`.
     pub fn is_mature(&self, tip_height: u64, coinbase_maturity: u64) -> bool {
-        !self.is_coinbase || tip_height.saturating_add(1) >= self.outpoint.height.saturating_add(coinbase_maturity)
+        !self.is_coinbase
+            || tip_height.saturating_add(1)
+                >= self.outpoint.height.saturating_add(coinbase_maturity)
     }
 
     /// Convert to the `scruple::types::Utxo` struct required by `Transaction::sighash`.
@@ -582,15 +584,24 @@ mod tests {
         let hash = [0xab; 32];
         let hex_lower = hex::encode(hash);
         let hex_upper = hex_lower.to_ascii_uppercase();
-        assert_eq!(parse_address_or_hash(&hex_lower, Network::Mainnet).unwrap(), hash);
-        assert_eq!(parse_address_or_hash(&hex_upper, Network::Mainnet).unwrap(), hash);
+        assert_eq!(
+            parse_address_or_hash(&hex_lower, Network::Mainnet).unwrap(),
+            hash
+        );
+        assert_eq!(
+            parse_address_or_hash(&hex_upper, Network::Mainnet).unwrap(),
+            hash
+        );
 
         let b32 = format_address_bech32m(Network::Mainnet, ADDR_VERSION_SQISIGN_L1, &hash);
         assert_eq!(parse_address_or_hash(&b32, Network::Mainnet).unwrap(), hash);
         assert!(parse_address_or_hash(&b32, Network::Testnet).is_err());
 
         let legacy = format_address(ADDR_VERSION_MULTISIG_SQISIGN_L1, &hash);
-        assert_eq!(parse_address_or_hash(&legacy, Network::Mainnet).unwrap(), hash);
+        assert_eq!(
+            parse_address_or_hash(&legacy, Network::Mainnet).unwrap(),
+            hash
+        );
 
         assert!(parse_address_or_hash("", Network::Mainnet).is_err());
         assert!(parse_address_or_hash("deadbeef", Network::Mainnet).is_err());
@@ -605,15 +616,36 @@ mod tests {
         let tx_m = [0x03; 32];
 
         let items1 = vec![
-            StatusHistoryItem { txid: tx_m, height: -1 },
-            StatusHistoryItem { txid: tx_b, height: 10 },
-            StatusHistoryItem { txid: tx_a, height: 5 },
-            StatusHistoryItem { txid: tx_a, height: 5 }, // duplicate ignored
+            StatusHistoryItem {
+                txid: tx_m,
+                height: -1,
+            },
+            StatusHistoryItem {
+                txid: tx_b,
+                height: 10,
+            },
+            StatusHistoryItem {
+                txid: tx_a,
+                height: 5,
+            },
+            StatusHistoryItem {
+                txid: tx_a,
+                height: 5,
+            }, // duplicate ignored
         ];
         let items2 = vec![
-            StatusHistoryItem { txid: tx_a, height: 5 },
-            StatusHistoryItem { txid: tx_b, height: 10 },
-            StatusHistoryItem { txid: tx_m, height: -1 },
+            StatusHistoryItem {
+                txid: tx_a,
+                height: 5,
+            },
+            StatusHistoryItem {
+                txid: tx_b,
+                height: 10,
+            },
+            StatusHistoryItem {
+                txid: tx_m,
+                height: -1,
+            },
         ];
         let h1 = compute_status_hash(&items1).unwrap();
         let h2 = compute_status_hash(&items2).unwrap();
@@ -621,8 +653,14 @@ mod tests {
         assert_eq!(h1.len(), 64);
 
         let items3 = vec![
-            StatusHistoryItem { txid: tx_a, height: 5 },
-            StatusHistoryItem { txid: tx_b, height: 10 },
+            StatusHistoryItem {
+                txid: tx_a,
+                height: 5,
+            },
+            StatusHistoryItem {
+                txid: tx_b,
+                height: 10,
+            },
         ];
         assert_ne!(h1, compute_status_hash(&items3).unwrap());
     }

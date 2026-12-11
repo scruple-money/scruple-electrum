@@ -239,17 +239,15 @@ impl ScrupleRpcClient {
             let token = self.current_token();
             match self.send_once(method, &params, token.as_deref()).await {
                 Ok(val) => return Ok(val),
-                Err(AppError::RpcUnauthorized(msg)) if attempt == 0 => {
-                    match self.reload_cookie() {
-                        Ok(true) => continue,
-                        Ok(false) => return Err(AppError::RpcUnauthorized(msg)),
-                        Err(reload_err) => {
-                            return Err(AppError::RpcUnauthorized(format!(
-                                "{msg} (cookie reload failed: {reload_err})"
-                            )));
-                        }
+                Err(AppError::RpcUnauthorized(msg)) if attempt == 0 => match self.reload_cookie() {
+                    Ok(true) => continue,
+                    Ok(false) => return Err(AppError::RpcUnauthorized(msg)),
+                    Err(reload_err) => {
+                        return Err(AppError::RpcUnauthorized(format!(
+                            "{msg} (cookie reload failed: {reload_err})"
+                        )));
                     }
-                }
+                },
                 Err(err) => return Err(err),
             }
         }
@@ -700,8 +698,7 @@ impl NodeRpc for ScrupleRpcClient {
         let val = self
             .call_raw("bump_tx", serde_json::json!({ "bump_hex": bump_hex }))
             .await?;
-        serde_json::from_value(val)
-            .map_err(|e| AppError::Rpc(format!("bad bump_tx response: {e}")))
+        serde_json::from_value(val).map_err(|e| AppError::Rpc(format!("bad bump_tx response: {e}")))
     }
 }
 

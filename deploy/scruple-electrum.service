@@ -1,0 +1,53 @@
+[Unit]
+Description=Scruple Electrum Indexer & JSON-RPC/WebSocket Server
+Documentation=https://github.com/scruple-money/scruple-electrum
+After=network-online.target scruple.service
+Wants=network-online.target
+
+[Service]
+Type=simple
+User=scruple
+Group=scruple
+
+# Optional environment overrides (e.g., SCRUPLE_ELECTRUM_NETWORK, SCRUPLE_RPC_TOKEN)
+EnvironmentFile=-/etc/scruple-electrum/env
+
+ExecStart=/usr/local/bin/scruple-electrum \
+    --network mainnet \
+    --listen 127.0.0.1:50001 \
+    --node-rpc 127.0.0.1:18332 \
+    --node-data-dir /var/lib/scruple \
+    --data-dir /var/lib/scruple-electrum \
+    --trust-proxy \
+    --log-level info
+
+Restart=on-failure
+RestartSec=3s
+TimeoutStopSec=30s
+KillSignal=SIGTERM
+
+# High file-descriptor limit for thousands of concurrent WebSocket wallets
+LimitNOFILE=65536
+
+# Filesystem & privilege hardening
+NoNewPrivileges=true
+ProtectSystem=strict
+ProtectHome=true
+PrivateTmp=true
+PrivateDevices=true
+ProtectKernelTunables=true
+ProtectKernelModules=true
+ProtectControlGroups=true
+RestrictNamespaces=true
+RestrictRealtime=true
+RestrictSUIDSGID=true
+LockPersonality=true
+MemoryDenyWriteExecute=true
+SystemCallArchitectures=native
+
+# Explicit read/write paths: write only to Electrum index dir; read-only access to node .cookie
+ReadWritePaths=/var/lib/scruple-electrum
+ReadOnlyPaths=/var/lib/scruple
+
+[Install]
+WantedBy=multi-user.target

@@ -1,0 +1,54 @@
+# Production Caddyfile for scruple-electrum
+#
+# Replace `electrum.scruple.money` with your public domain.
+# Caddy automatically provisions and renews Let's Encrypt TLS certificates for both
+# HTTPS (`POST /`, `GET /health`) and WSS (`GET /ws`).
+#
+# Ensure scruple-electrum is started with:
+#   --listen 127.0.0.1:50001 --trust-proxy
+
+electrum.scruple.money {
+	encode zstd gzip
+
+	# Security headers for public API / browser-extension clients
+	header {
+		Strict-Transport-Security "max-age=63072000; includeSubDomains; preload"
+		X-Content-Type-Options "nosniff"
+		X-Frame-Options "DENY"
+		Referrer-Policy "no-referrer"
+		-Server
+	}
+
+	# Restrict Prometheus /metrics scraping to loopback and RFC1918 private networks
+	@metrics_denied {
+		path /metrics
+		not remote_ip 127.0.0.1 ::1 10.0.0.0/8 172.16.0.0/12 192.168.0.0/16
+	}
+	respond @metrics_denied "Forbidden" 403
+
+	# Proxy HTTP JSON-RPC (POST /), WebSocket (GET /ws), /health, and allowed /metrics
+	# (When running inside Docker Compose bridge network, change upstream to `scruple-electrum:50001`.)
+	reverse_proxy 127.0.0.1:50001 {
+		header_up Host {upstream_hostport}
+		header_up X-Real-IP {remote_host}
+		header_up X-Forwarded-For {remote_host}
+		header_up X-Forwarded-Proto {scheme}
+
+		# Keep WebSocket connections and SSE/streaming responsive without buffering
+		flush_interval -1
+
+		transport http {
+			dial_timeout 5s
+			read_timeout 60s
+			write_timeout 60s
+		}
+	}
+
+	log {
+		output file /var/log/caddy/scruple-electrum.log {
+			roll_size 50MiB
+			roll_keep 5
+		}
+		format json
+	}
+}
